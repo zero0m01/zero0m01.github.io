@@ -1,5 +1,1279 @@
-<html>
-<head><tilte>안녕하세요</title>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClimateMind LAB | 지구 온도와 인류 생존 시뮬레이터</title>
+<meta name="description" content="지구 평균 기온을 조정하면 숲의 분포와 인류 생존율이 어떻게 변하는지 보여주는 인터랙티브 시뮬레이터. 지구와 대화하며 온도를 낮춰봐.">
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1:      #fcfcfb;
+    --surface-2:      #f9f9f7;
+    --surface-card:   #ffffff;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --border:         rgba(11,11,11,0.10);
+    --accent:         #1baf7a;
+    --accent-strong:  #2f5d50;
+    --link:           #2a78d6;
+    --good:           #0ca30c;
+    --warning:        #fab219;
+    --serious:        #ec835a;
+    --critical:       #d03b3b;
+    --chip-bg:        #f0efec;
+    --doom-color:     #0ca30c;
+    --doom-opacity:   0.04;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface-1:      #121212;
+      --surface-2:      #0d0d0d;
+      --surface-card:   #1a1a19;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --border:         rgba(255,255,255,0.10);
+      --accent:         #199e70;
+      --accent-strong:  #6fbfa4;
+      --link:           #3987e5;
+      --good:           #0ca30c;
+      --warning:        #fab219;
+      --serious:        #ec835a;
+      --critical:       #e66767;
+      --chip-bg:        #232320;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1:      #121212;
+    --surface-2:      #0d0d0d;
+    --surface-card:   #1a1a19;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --border:         rgba(255,255,255,0.10);
+    --accent:         #199e70;
+    --accent-strong:  #6fbfa4;
+    --link:           #3987e5;
+    --good:           #0ca30c;
+    --warning:        #fab219;
+    --serious:        #ec835a;
+    --critical:       #e66767;
+    --chip-bg:        #232320;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    position: relative;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      linear-gradient(var(--gridline) 1px, transparent 1px),
+      linear-gradient(90deg, var(--gridline) 1px, transparent 1px),
+      var(--surface-2);
+    background-size: 28px 28px, 28px 28px, auto;
+    color: var(--text-primary);
+    line-height: 1.6;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 30;
+    background: radial-gradient(circle at 50% 0%, var(--doom-color) 0%, transparent 68%);
+    opacity: var(--doom-opacity);
+    transition: opacity .5s ease, background-color .5s ease;
+  }
+  a { color: var(--link); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* Header */
+  header.site {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--surface-1) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  header.site .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; padding-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; }
+  .brand .logo { font-size: 1.3rem; }
+  nav.site-nav { display: flex; gap: 16px; font-size: 0.88rem; flex-wrap: wrap; }
+  nav.site-nav a { color: var(--text-secondary); text-decoration: none; }
+  nav.site-nav a:hover { color: var(--text-primary); }
+  #themeToggle {
+    border: 1px solid var(--border); background: var(--surface-card); color: var(--text-primary);
+    border-radius: 999px; width: 34px; height: 34px; cursor: pointer; font-size: 1rem;
+  }
+
+  /* Hero */
+  .hero { padding: 52px 0 30px; text-align: center; }
+  .hero h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); margin: 0 0 10px; }
+  .hero p.tagline { color: var(--text-secondary); font-size: 1.02rem; max-width: 620px; margin: 0 auto 6px; }
+  .hero .badges { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+  .badge {
+    font-size: 0.76rem; padding: 5px 11px; border-radius: 999px;
+    background: var(--chip-bg); color: var(--text-secondary); border: 1px solid var(--border);
+  }
+
+  section { padding: 36px 0; }
+  h2.section-title { font-size: 1.4rem; margin-bottom: 4px; }
+  h3.section-title { font-size: 1.1rem; margin-bottom: 4px; }
+  p.section-sub { color: var(--text-secondary); margin-top: 0; margin-bottom: 22px; font-size: 0.92rem; }
+
+  /* Lab chrome */
+  .lab-tag { display:flex; align-items:center; gap:6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:0.68rem; letter-spacing:.06em; color: var(--text-muted); text-transform:uppercase; font-weight:700; }
+  .live-dot { width:7px; height:7px; border-radius:50%; background: var(--doom-color); display:inline-block; animation: pulse 1.6s infinite; transition: background-color .5s ease; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.25;} }
+  .lab-panel { background: var(--surface-card); border: 1px solid var(--border); border-radius: 20px; }
+
+  /* Cards (shared) */
+  .card { background: var(--surface-card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .card h3 { margin: 0 0 8px; font-size: 1.02rem; display:flex; align-items:center; gap:8px; }
+  .card p { margin: 0; color: var(--text-secondary); font-size: 0.88rem; }
+  .card .ref { font-size: 0.74rem; color: var(--text-muted); margin-top: 10px; }
+  .card .ref a { color: var(--text-muted); }
+  .science-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+
+  .hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+  .chip { background: var(--chip-bg); border-radius: 999px; padding: 4px 10px; font-size: 0.8rem; color: var(--text-secondary); display:inline-block; }
+  span.sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:middle; }
+  .btn { border:none; border-radius:999px; padding:10px 18px; font-size:0.85rem; font-weight:700; cursor:pointer; }
+  .btn-primary { background: var(--accent); color:#fff; }
+  .btn-ghost { background: var(--chip-bg); color: var(--text-primary); }
+  .btn:active { transform: translateY(1px); }
+
+  /* ===== Global (fun) simulator ===== */
+  .mascot-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; margin-top: 18px; }
+  #earthSvg { width:120px; height:120px; filter: drop-shadow(0 8px 16px rgba(0,0,0,.15)); }
+
+  .global-console { display:grid; grid-template-columns: 300px 1fr; gap:18px; align-items:start; }
+  @media (max-width: 900px) { .global-console { grid-template-columns: 1fr; } }
+
+  .temp-slider-panel { padding: 22px; text-align:center; }
+  .temp-big-value { font-size:2.5rem; font-weight:800; margin: 6px 0 2px; }
+  input#globalTemp { width:100%; margin: 14px 0 4px; accent-color: var(--doom-color); height: 8px; }
+  .range-caps { display:flex; justify-content:space-between; font-size:0.72rem; color: var(--text-muted); }
+
+  .doom-panel { padding: 22px; }
+  .doom-top { display:flex; align-items:baseline; gap:8px; margin: 8px 0 12px; }
+  .doom-top .num { font-size:2.1rem; font-weight:800; }
+  .doom-bar-track { background: var(--gridline); border-radius: 999px; height: 20px; overflow:hidden; }
+  .doom-bar-fill { height:100%; border-radius:999px; transition: width .4s ease, background-color .4s ease; background: var(--doom-color); }
+
+  .viz-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px; }
+  @media (max-width: 640px) { .viz-grid-2 { grid-template-columns:1fr; } }
+  .viz-panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+  .blob-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(20px,1fr)); gap:5px; margin-top:10px; }
+  .blob-cell { position:relative; aspect-ratio:1/1.2; transition: opacity .4s ease, filter .4s ease; }
+  .blob-cell .head { position:absolute; top:0; left:50%; transform:translateX(-50%); border-radius:50%; }
+  .blob-cell .body { position:absolute; bottom:0; left:50%; transform:translateX(-50%); border-radius:45% 45% 55% 55%; }
+  .blob-cell.person .head { width:44%; aspect-ratio:1/1; }
+  .blob-cell.person .body { width:72%; height:58%; }
+  .blob-cell.tree .head { width:82%; aspect-ratio:1/1; }
+  .blob-cell.tree .body { width:14%; height:32%; border-radius:2px; }
+  .blob-cell.lost { opacity:.35; filter: grayscale(1); }
+
+  .feedback-panel { padding: 22px; margin-top: 16px; }
+  .tipping-list { list-style:none; padding:0; margin:14px 0 0; display:flex; flex-direction:column; gap:8px; }
+  .tipping-list li { display:flex; gap:10px; align-items:flex-start; font-size:0.85rem; padding:10px 12px; border-radius:12px; background: var(--chip-bg); }
+  .tipping-list li.crossed { background: color-mix(in srgb, var(--doom-color) 16%, var(--chip-bg)); }
+  .tipping-list .mark { font-weight:800; flex:none; }
+  .tipping-list .tp-title { font-weight:700; }
+  .tipping-list .tp-detail { color: var(--text-secondary); font-size:0.8rem; margin-top:2px; }
+
+  /* Scenarios */
+  .scenario-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width: 720px) { .scenario-grid { grid-template-columns:1fr; } }
+  .scenario-card { border-radius: 18px; padding: 20px; border: 1px solid var(--border); }
+  .scenario-card.ideal { background: color-mix(in srgb, var(--good) 12%, var(--surface-card)); }
+  .scenario-card.realistic { background: color-mix(in srgb, var(--warning) 16%, var(--surface-card)); }
+  .scenario-card h3 { margin: 6px 0 8px; font-size: 1.08rem; }
+  .scenario-card p { margin:0; color: var(--text-secondary); font-size:0.88rem; }
+  .scenario-card button { margin-top: 14px; }
+
+  /* Chat */
+  .chat-card { padding: 18px; display:flex; flex-direction:column; gap:12px; }
+  .chat-log { height: 320px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:6px; }
+  .msg { max-width:80%; padding:10px 14px; border-radius:16px; font-size:0.87rem; line-height:1.55; }
+  .msg.earth { align-self:flex-start; background: var(--chip-bg); border-bottom-left-radius:4px; display:flex; gap:8px; align-items:flex-start; }
+  .msg.earth .bubble-text { flex:1; }
+  .msg.user { align-self:flex-end; background: var(--accent); color:#fff; border-bottom-right-radius:4px; }
+  .msg .avatar { width:26px; height:26px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-size:14px; transition: background-color .4s ease; }
+  .chat-quick { display:flex; flex-wrap:wrap; gap:6px; }
+  .chat-quick button { border:1px solid var(--border); background: var(--surface-1); border-radius:999px; padding:7px 13px; font-size:0.78rem; cursor:pointer; color: var(--text-primary); }
+  .chat-input-row { display:flex; gap:8px; }
+  .chat-input-row input { flex:1; border:1px solid var(--border); border-radius:999px; padding:10px 16px; background: var(--surface-1); color: var(--text-primary); font-size:0.88rem; }
+  .chat-input-row button { border:none; background: var(--accent); color:#fff; border-radius:999px; padding:10px 18px; cursor:pointer; font-weight:700; }
+
+  /* Precision mode (previous scientific simulator) */
+  details.precision-mode { padding: 4px 22px 24px; margin-top: 4px; }
+  details.precision-mode > summary { cursor:pointer; padding: 18px 0; font-weight:700; font-size:1.02rem; list-style:none; display:flex; align-items:center; gap:8px; color: var(--text-primary); }
+  details.precision-mode > summary::-webkit-details-marker { display:none; }
+  details.precision-mode > summary::before { content:'▶'; font-size:0.7rem; color: var(--text-muted); transition: transform .2s ease; }
+  details.precision-mode[open] > summary::before { transform: rotate(90deg); }
+
+  .sim-layout { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; margin-top: 18px; }
+  @media (max-width: 860px) { .sim-layout { grid-template-columns: 1fr; } }
+  .controls { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .control-group { margin-bottom: 18px; }
+  .control-group label { display:flex; justify-content:space-between; font-size: 0.84rem; font-weight:600; margin-bottom: 6px; }
+  .control-group label .val { font-weight: 700; color: var(--accent-strong); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .terrain-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .terrain-btn { border: 1px solid var(--border); background: var(--surface-card); color: var(--text-primary); border-radius: 10px; padding: 10px 6px; font-size: 0.8rem; cursor: pointer; text-align:center; }
+  .terrain-btn .ico { display:block; font-size: 1.15rem; margin-bottom: 2px; }
+  .terrain-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .control-group.disabled { opacity: 0.45; pointer-events: none; }
+
+  .chart-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+  .chart-card h4 { margin: 4px 6px 8px; font-size: 0.95rem; }
+  canvas#whittaker { width: 100%; height: 340px; display:block; }
+  .legend { display:flex; flex-wrap:wrap; gap: 6px 12px; padding: 10px 6px 2px; font-size: 0.72rem; color: var(--text-secondary); }
+
+  .results-row { display:grid; grid-template-columns: 1.2fr 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 700px) { .results-row { grid-template-columns: 1fr; } }
+  .biome-card, .health-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .biome-card .biome-name { font-size: 1.2rem; font-weight: 700; display:flex; align-items:center; gap:10px; }
+  .biome-card .biome-desc { color: var(--text-secondary); font-size: 0.88rem; margin-top: 6px; }
+  .species-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top: 12px; }
+  .health-card h5 { margin:0 0 10px; font-size: 0.92rem; }
+  .health-overall { display:flex; align-items:baseline; gap: 8px; margin-bottom: 14px; }
+  .health-overall .num { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .status-tag { font-size: 0.76rem; padding: 3px 10px; border-radius: 999px; font-weight:700; color:#fff; }
+  .bar-row { margin-bottom: 10px; }
+  .bar-row .label-line { display:flex; justify-content:space-between; font-size: 0.78rem; color: var(--text-secondary); margin-bottom:3px; }
+  .bar-track { background: var(--gridline); border-radius: 999px; height: 8px; overflow:hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width .25s ease, background-color .25s ease; }
+
+  .elev-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-top: 14px; }
+  .elev-card h4 { margin-top:0; font-size: 0.95rem; }
+  #elevDiagram { width: 100%; height: 220px; display:block; }
+
+  .ai-box { margin-top: 14px; background: color-mix(in srgb, var(--accent) 10%, var(--surface-1)); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .ai-box h4 { margin:0 0 10px; font-size: 0.94rem; display:flex; align-items:center; gap:8px; }
+  .ai-box p { margin: 0; font-size: 0.9rem; color: var(--text-secondary); }
+
+  .sources-list { font-size: 0.85rem; color: var(--text-secondary); }
+  .sources-list ol { padding-left: 20px; }
+  .sources-list li { margin-bottom: 8px; }
+  .sources-list .grp { font-weight: 700; color: var(--text-primary); margin-top: 16px; margin-bottom: 6px; font-size: 0.92rem; }
+
+  footer { border-top: 1px solid var(--border); padding: 26px 0 40px; color: var(--text-muted); font-size: 0.8rem; }
+  footer .wrap p { margin: 4px 0; }
+</style>
 </head>
-<body>잘부탁드립니다 감사합니다</body>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <div class="brand"><span class="logo">🌍</span> ClimateMind LAB</div>
+    <nav class="site-nav">
+      <a href="#simulator-global">시뮬레이터</a>
+      <a href="#scenarios">시나리오</a>
+      <a href="#chat">지구와 대화</a>
+      <a href="#precision">정밀 모드</a>
+      <a href="#sources">데이터 출처</a>
+    </nav>
+    <button id="themeToggle" title="다크/라이트 모드 전환">🌓</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>지구가 뜨거워지면, 우리는 살아남을 수 있을까?</h1>
+    <p class="tagline">지구 평균 기온 슬라이더를 움직여봐. 숲이 사라지고, 사람들이 위험에 처하는 과정을 눈으로 보고, 지구와 직접 대화하며 온도를 낮춰볼 수 있어.</p>
+    <div class="badges">
+      <span class="badge">🌡️ 지구 평균 기온</span>
+      <span class="badge">🌲 숲 분포</span>
+      <span class="badge">🧍 인류 생존율</span>
+      <span class="badge">🌍 지구와 대화</span>
+      <span class="badge">🔬 정밀 모드</span>
+    </div>
+  </div>
+</section>
+
+<section id="simulator-global">
+  <div class="wrap">
+    <h2 class="section-title">🧪 지구 위기 시뮬레이터</h2>
+    <p class="section-sub">지구 평균 기온이 오를수록 숲은 줄고, 사람이 살 수 있는 땅은 좁아져. 위기 지수가 높아질수록 화면이 점점 붉어져.</p>
+
+    <div class="global-console">
+      <div class="temp-slider-panel lab-panel">
+        <div class="lab-tag"><span class="live-dot"></span> GLOBAL MEAN TEMPERATURE</div>
+        <div class="temp-big-value mono" id="globalTempValue">+1.3°C</div>
+        <div class="hint">산업화 이전(1850~1900) 대비 상승분</div>
+        <input type="range" id="globalTemp" min="0" max="6" step="0.1" value="1.3">
+        <div class="range-caps mono"><span>0°C</span><span>+6°C</span></div>
+
+        <div class="mascot-wrap">
+          <svg id="earthSvg" viewBox="0 0 200 200" role="img" aria-hidden="true">
+            <circle cx="100" cy="100" r="92" fill="#4fa8e0"></circle>
+            <path d="M40,60 q20,-22 46,-6 q14,10 4,29 q-11,16 -36,10 q-24,-6 -14,-33 Z" fill="#5fbf6a"></path>
+            <path d="M112,118 q26,-16 50,4 q11,20 -14,31 q-26,9 -37,-15 q-8,-15 1,-20 Z" fill="#5fbf6a"></path>
+            <path d="M58,140 q16,-11 31,0 q6,15 -15,20 q-21,4 -16,-20 Z" fill="#5fbf6a"></path>
+            <circle id="earthFever" cx="100" cy="100" r="92" fill="#c0392b" opacity="0"></circle>
+            <g id="earthCheeks" opacity="0.55">
+              <circle cx="64" cy="112" r="7" fill="#ff9e9e"></circle>
+              <circle cx="136" cy="112" r="7" fill="#ff9e9e"></circle>
+            </g>
+            <g id="earthEyes">
+              <circle cx="78" cy="95" r="7" fill="#20232a"></circle>
+              <circle cx="122" cy="95" r="7" fill="#20232a"></circle>
+            </g>
+            <path id="earthMouth" d="M83,112 Q100,132 117,112" stroke="#20232a" stroke-width="4.5" fill="none" stroke-linecap="round"></path>
+          </svg>
+          <div class="lab-tag" id="earthCaption" style="text-transform:none; font-size:0.82rem;">😊 지구가 편안해</div>
+        </div>
+      </div>
+
+      <div class="doom-panel lab-panel">
+        <div class="lab-tag"><span class="live-dot"></span> EARTH CRISIS INDEX · 지구 위기 지수</div>
+        <div class="doom-top">
+          <span class="num mono" id="doomValue">0</span><span class="hint">/ 100</span>
+          <span class="hint" style="margin-left:auto;">인류 생존율 <strong class="mono" id="survivalValue" style="color:var(--text-primary);">100%</strong></span>
+        </div>
+        <div class="doom-bar-track"><div class="doom-bar-fill" id="doomBar" style="width:0%;"></div></div>
+
+        <div class="viz-grid-2">
+          <div class="viz-panel">
+            <div class="lab-tag">🌲 지구 수림 분포</div>
+            <div class="hint" id="forestCaption">숲 커버리지 약 100%</div>
+            <div class="blob-grid" id="forestGrid"></div>
+          </div>
+          <div class="viz-panel">
+            <div class="lab-tag">🧍 인류 생존 현황</div>
+            <div class="hint" id="humanCaption">생존율 약 100%</div>
+            <div class="blob-grid" id="humanGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feedback-panel lab-panel">
+      <div class="lab-tag">🌍 지구의 브리핑</div>
+      <p id="tempFeedbackText" style="margin:10px 0 4px; font-size:0.94rem;">-</p>
+      <ul class="tipping-list" id="tippingList"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="scenarios">
+  <div class="wrap">
+    <h2 class="section-title">🔀 두 갈래 미래</h2>
+    <p class="section-sub">지금 우리가 어디로 가고 있고, 어디로 갈 수 있는지 실제 연구 기반 시나리오로 비교해봐.</p>
+    <div class="scenario-grid">
+      <div class="scenario-card ideal">
+        <div class="lab-tag">🌱 가장 이상적인 시나리오</div>
+        <h3>파리협정 1.5°C 경로 (SSP1-1.9)</h3>
+        <p>전 세계가 2050년 무렵까지 탄소 순배출 &lsquo;0&rsquo;을 달성하면 도달 가능한 경로야. 금세기 안에 온난화를 +1.5°C 부근에서 억제하고, 이후 서서히 낮출 수 있어.</p>
+        <button class="btn btn-primary" data-set-temp="1.5">이 시나리오 체험하기</button>
+      </div>
+      <div class="scenario-card realistic">
+        <div class="lab-tag">📊 가장 현실적인 시나리오</div>
+        <h3>현재 정책 유지 시 전망 (약 +2.7°C)</h3>
+        <p>2025년 기준 전 세계가 지금의 기후 정책을 유지할 경우, 2100년까지 약 +2.6~2.8°C까지 오를 것으로 전망돼(각국 감축목표를 모두 지켜도 +2.3~2.5°C 수준).</p>
+        <button class="btn btn-ghost" data-set-temp="2.7">이 시나리오 체험하기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="chat">
+  <div class="wrap">
+    <h2 class="section-title">🌍 지구와 대화하기</h2>
+    <p class="section-sub">지구에게 말을 걸어봐. 실천 버튼을 누르면 지구의 온도를 실제로 낮출 수 있어.</p>
+    <div class="chat-card lab-panel">
+      <div class="chat-log" id="chatLog" aria-live="polite"></div>
+      <div class="chat-quick" id="chatQuick">
+        <button type="button" data-quick="status">🌡️ 지금 상태 어때?</button>
+        <button type="button" data-quick="why">⚠️ 왜 위험한거야?</button>
+        <button type="button" data-quick="tips">💡 온도 낮추는 법</button>
+        <button type="button" data-quick="act">🌱 실천하고 온도 낮추기 (-0.3°C)</button>
+      </div>
+      <form class="chat-input-row" id="chatForm">
+        <input type="text" id="chatInput" placeholder="지구에게 하고 싶은 말을 적어봐...">
+        <button type="submit">보내기</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="precision">
+  <div class="wrap">
+    <details class="precision-mode lab-panel" id="precisionMode">
+      <summary>🔬 정밀 모드 — 생물군계·식생 상세 시뮬레이터 (지형별 보정 + 과학적 근거)</summary>
+      <p class="section-sub">위 시뮬레이터를 뒷받침하는 상세 과학 모델이야. 기온·강수량·지형(고도)을 직접 조정해 생물군계와 식물 건강 지수를 계산해볼 수 있어.</p>
+
+      <h3 class="section-title">과학적 배경</h3>
+      <div class="science-grid">
+        <div class="card">
+          <h3>🗺️ 기후가 생물군계를 결정한다 (Whittaker 모델)</h3>
+          <p>연평균기온과 연강수량 두 축만으로 툰드라·타이가·사막·초원·낙엽수림·열대우림 등 지구의 주요 생물군계(biome)를 설명할 수 있다는 것이 R. H. Whittaker의 생물군계 분류 모델이야.</p>
+          <div class="ref">근거: <a href="https://www.davidzeleny.net/wiki/doku.php/vegecol:materials:biomes" target="_blank" rel="noopener">Zelený, "Biomes of the World"</a>, <a href="https://gveg.wyobiodiversity.org/index.php/download_file/view/98/285" target="_blank" rel="noopener">Univ. of Wyoming Global Vegetation Project</a></div>
+        </div>
+        <div class="card">
+          <h3>⛰️ 고도가 오르면 기온은 내려가고, 비구름은 부딪힌다</h3>
+          <p>대류권에서는 고도 1,000m마다 기온이 평균 약 6.5°C 낮아져(환경감률). 습한 공기가 산을 타고 오르면 바람받이 사면은 비가 늘고, 바람그늘 사면은 건조해지는 &ldquo;비 그림자&rdquo; 효과가 나타나.</p>
+          <div class="ref">근거: <a href="https://forecast.weather.gov/glossary.php?word=lapse+rate" target="_blank" rel="noopener">NOAA NWS Glossary – Lapse Rate</a>, <a href="https://courses.ems.psu.edu/earth111/node/751" target="_blank" rel="noopener">Penn State – The Orographic Effect</a>, <a href="https://opensnow.com/news/post/rain-shadows-explained" target="_blank" rel="noopener">OpenSnow – Rain Shadows Explained</a></div>
+        </div>
+        <div class="card">
+          <h3>🍂 식물 생리: 광합성 적정 온도와 최소량의 법칙</h3>
+          <p>C3 식물은 대략 7~35°C, C4 식물은 30~40°C 부근에서 광합성 효율이 가장 높아. &ldquo;리비히의 최소량의 법칙(1840)&rdquo;에 따르면 식물의 생육은 가장 부족한 자원에 의해 제한돼.</p>
+          <div class="ref">근거: <a href="https://www.encyclopedie-environnement.org/en/life/effects-temperature-on-photosynthesis/" target="_blank" rel="noopener">Encyclopedia of the Environment</a>, <a href="https://en.wikipedia.org/wiki/Liebig%27s_law_of_the_minimum" target="_blank" rel="noopener">Liebig's Law of the Minimum</a></div>
+        </div>
+        <div class="card">
+          <h3>🏔️ 한국 산지의 고도별 식생대</h3>
+          <p>한국은 고도에 따라 난온대(상록활엽수) → 냉온대 저산지형(낙엽활엽수) → 산지형(혼합림) → 고산지형(침엽수) → 아고산·고산대(관목·초본)로 식생이 수직으로 교체돼.</p>
+          <div class="ref">근거: <a href="https://ko.wikipedia.org/wiki/%EB%8C%80%ED%95%9C%EB%AF%BC%EA%B5%AD%EC%9D%98_%EC%8B%9D%EC%83%9D" target="_blank" rel="noopener">위키백과 – 대한민국의 식생</a>, <a href="https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=JAKO201712965730834&dbt=NART" target="_blank" rel="noopener">KISTI ScienceON 연구</a></div>
+        </div>
+      </div>
+
+      <h3 class="section-title" style="margin-top:28px;">상세 시뮬레이터</h3>
+      <div class="sim-layout">
+        <div class="controls">
+          <div class="control-group">
+            <label>연평균기온 <span class="val" id="tempVal">15°C</span></label>
+            <input type="range" id="tempSlider" min="-15" max="35" step="1" value="15">
+          </div>
+          <div class="control-group">
+            <label>연강수량 <span class="val" id="precipVal">1200mm</span></label>
+            <input type="range" id="precipSlider" min="0" max="4000" step="50" value="1200">
+          </div>
+          <div class="control-group">
+            <label style="margin-bottom:8px;">지형 유형</label>
+            <div class="terrain-grid" id="terrainGrid">
+              <button class="terrain-btn active" data-terrain="plain"><span class="ico">🟩</span>평지</button>
+              <button class="terrain-btn" data-terrain="coastal"><span class="ico">🌊</span>해안</button>
+              <button class="terrain-btn" data-terrain="mountain"><span class="ico">⛰️</span>산지</button>
+              <button class="terrain-btn" data-terrain="basin"><span class="ico">🏞️</span>분지</button>
+              <button class="terrain-btn" data-terrain="plateau"><span class="ico">🏜️</span>고원</button>
+            </div>
+          </div>
+          <div class="control-group" id="elevGroup">
+            <label>고도 <span class="val" id="elevVal">100m</span></label>
+            <input type="range" id="elevSlider" min="0" max="3000" step="50" value="100">
+            <div class="hint" id="elevHint">지형에 따라 기온감률·지형성 강수가 자동 반영돼.</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="chart-card">
+            <h4>Whittaker 생물군계 지도 위의 현재 위치</h4>
+            <canvas id="whittaker" width="900" height="340"></canvas>
+            <div class="legend" id="legend"></div>
+          </div>
+
+          <div class="results-row">
+            <div class="biome-card">
+              <div class="biome-name"><span id="biomeIcon">🌳</span><span id="biomeName">-</span></div>
+              <div class="biome-desc" id="biomeDesc">-</div>
+              <div class="hint" id="effectiveVals">-</div>
+              <div class="species-chips" id="speciesChips"></div>
+            </div>
+            <div class="health-card">
+              <h5>식물 건강 지수</h5>
+              <div class="health-overall">
+                <span class="num" id="healthNum">-</span>
+                <span class="status-tag" id="healthTag">-</span>
+              </div>
+              <div class="bar-row">
+                <div class="label-line"><span>기온 적합도</span><span id="tempScoreVal">-</span></div>
+                <div class="bar-track"><div class="bar-fill" id="tempScoreBar"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="label-line"><span>수분 적합도</span><span id="waterScoreVal">-</span></div>
+                <div class="bar-track"><div class="bar-fill" id="waterScoreBar"></div></div>
+              </div>
+              <div class="hint">전체 지수 = 최소요인(리비히 법칙) 중심 가중 평균</div>
+            </div>
+          </div>
+
+          <div class="elev-card" id="elevCard" style="display:none;">
+            <h4>⛰️ 고도별 식생 수직 분포 단면도</h4>
+            <svg id="elevDiagram" viewBox="0 0 900 220" preserveAspectRatio="none"></svg>
+            <div class="species-chips" id="elevLegend" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="ai-box">
+            <h4>🤖 AI 분석</h4>
+            <p id="aiText">슬라이더를 조정하면 현재 환경 조건에 대한 분석이 여기에 표시돼.</p>
+          </div>
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="wrap">
+    <h2 class="section-title">데이터·근거 출처</h2>
+    <p class="section-sub">모든 판정 로직과 수치는 아래 공개된 학술·공공 자료를 근거로 단순화하여 구현했어. &ldquo;지구 위기 지수&rdquo;와 &ldquo;인류 생존율&rdquo;은 실제 과학적 예측치가 아니라, 아래 연구들이 제시하는 정성적 위험 순서를 반영해 만든 교육·게임용 지표야.</p>
+    <div class="sources-list">
+      <div class="grp">지구 온도 상승과 티핑포인트</div>
+      <ol>
+        <li><a href="https://www.ipcc.ch/report/ar6/syr/downloads/report/IPCC_AR6_SYR_LongerReport.pdf" target="_blank" rel="noopener">IPCC AR6 Synthesis Report (2023)</a>, <a href="https://www.wri.org/insights/2023-ipcc-ar6-synthesis-report-climate-change-findings" target="_blank" rel="noopener">WRI 요약</a></li>
+        <li><a href="https://global-tipping-points.org/earth-system-tipping-points/" target="_blank" rel="noopener">Global Tipping Points Report</a>, <a href="https://www.carbonbrief.org/experts-which-climate-tipping-point-is-the-most-concerning/" target="_blank" rel="noopener">Carbon Brief – 티핑포인트 전문가 인터뷰</a></li>
+        <li><a href="https://www.pnas.org/doi/10.1073/pnas.2108146119" target="_blank" rel="noopener">Kemp et al., "Climate Endgame: Exploring catastrophic climate change scenarios", PNAS (2022)</a> — 최악의 시나리오(사회 붕괴~인류 실존적 위험)를 다룬 케임브리지 실존위험연구센터의 연구</li>
+        <li><a href="https://www.pnas.org/doi/10.1073/pnas.1910114117" target="_blank" rel="noopener">Xu, Kohler, Lenton, Svenning & Scheffer, "Future of the human climate niche", PNAS (2020)</a> — 온도 1°C 상승마다 약 10억 명이 인류의 &lsquo;기후 적정 거주대&rsquo; 밖으로 밀려날 수 있다는 연구</li>
+        <li><a href="https://climateactiontracker.org/publications/warming-projections-global-update-2025/" target="_blank" rel="noopener">Climate Action Tracker – 2025 Warming Projections</a>, <a href="https://www.unep.org/resources/emissions-gap-report-2025" target="_blank" rel="noopener">UNEP Emissions Gap Report 2025</a></li>
+        <li><a href="https://www.nature.com/articles/s41467-023-43121-5" target="_blank" rel="noopener">Nature Communications – 습구온도 기반 인간 생존 한계 연구</a>, <a href="https://iopscience.iop.org/article/10.1088/1748-9326/ace83c" target="_blank" rel="noopener">IOPscience – 35°C 습구온도 생존 한계 재검토</a></li>
+      </ol>
+      <div class="grp">생물군계 분류 (Whittaker 모델)</div>
+      <ol>
+        <li><a href="https://www.davidzeleny.net/wiki/doku.php/vegecol:materials:biomes" target="_blank" rel="noopener">David Zelený, "Biomes of the World"</a></li>
+        <li><a href="https://gveg.wyobiodiversity.org/index.php/download_file/view/98/285" target="_blank" rel="noopener">University of Wyoming, Global Vegetation Project – Interpreting Whittaker Biome Diagrams</a></li>
+      </ol>
+      <div class="grp">지형·고도 효과 (기온감률 / 지형성 강수)</div>
+      <ol>
+        <li><a href="https://forecast.weather.gov/glossary.php?word=lapse+rate" target="_blank" rel="noopener">NOAA National Weather Service Glossary – Lapse Rate</a></li>
+        <li><a href="https://en.wikipedia.org/wiki/Lapse_rate" target="_blank" rel="noopener">Wikipedia – Lapse Rate</a></li>
+        <li><a href="https://courses.ems.psu.edu/earth111/node/751" target="_blank" rel="noopener">Penn State EARTH 111 – The Orographic Effect</a></li>
+        <li><a href="https://opensnow.com/news/post/rain-shadows-explained" target="_blank" rel="noopener">OpenSnow – Rain Shadows, Explained</a></li>
+      </ol>
+      <div class="grp">한국 산지 고도별 식생대</div>
+      <ol>
+        <li><a href="https://ko.wikipedia.org/wiki/%EB%8C%80%ED%95%9C%EB%AF%BC%EA%B5%AD%EC%9D%98_%EC%8B%9D%EC%83%9D" target="_blank" rel="noopener">위키백과 – 대한민국의 식생</a></li>
+        <li><a href="https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=JAKO201712965730834&dbt=NART" target="_blank" rel="noopener">KISTI ScienceON – 오대산국립공원 계방산지구 관속식물의 고도별 수직분포</a></li>
+      </ol>
+      <div class="grp">식물 생리 (광합성 적정온도 / 수분·열 스트레스)</div>
+      <ol>
+        <li><a href="https://www.encyclopedie-environnement.org/en/life/effects-temperature-on-photosynthesis/" target="_blank" rel="noopener">Encyclopedia of the Environment – Effects of Temperature on Photosynthesis</a></li>
+        <li><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10869619/" target="_blank" rel="noopener">PMC – Differential physiological and production responses of C3 and C4 crops</a></li>
+        <li><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8350398/" target="_blank" rel="noopener">PMC – CO2 Assimilation Resilience to High Temperature and Drought in Maize</a></li>
+        <li><a href="https://en.wikipedia.org/wiki/Liebig%27s_law_of_the_minimum" target="_blank" rel="noopener">Wikipedia – Liebig's Law of the Minimum</a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><strong>ClimateMind LAB</strong> — 지구 온도와 인류 생존 시뮬레이터</p>
+    <p>&ldquo;지구 위기 지수&rdquo;, &ldquo;인류 생존율&rdquo;, 지구와의 대화는 위에 명시된 실제 연구(IPCC, 티핑포인트 연구, PNAS 논문 등)가 제시하는 위험의 방향성과 순서를 반영해 만든 <strong>단순화된 교육·게임용 모델</strong>이야. 특정 연도·지역에 인류가 실제로 멸종한다는 과학적 예측이 아니고, 최악의 시나리오를 탐구한 학술 연구(Kemp et al., 2022)를 참고해 경각심을 전달하기 위한 목적으로 만들었어. 실제 기후위기 대응에는 훨씬 더 정교한 과학적 모델과 정책적 논의가 필요해.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Theme toggle ---------- */
+  var root = document.documentElement;
+  var saved = localStorage.getItem('cm-theme');
+  if (saved) root.setAttribute('data-theme', saved);
+  document.getElementById('themeToggle').addEventListener('click', function(){
+    var cur = root.getAttribute('data-theme');
+    var next = cur === 'dark' ? 'light' : (cur === 'light' ? null : (matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark'));
+    if (next) { root.setAttribute('data-theme', next); localStorage.setItem('cm-theme', next); }
+    else { root.removeAttribute('data-theme'); localStorage.removeItem('cm-theme'); }
+    drawChart();
+    drawElevDiagram();
+  });
+
+  function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+  function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  /* =========================================================
+     GLOBAL EARTH-CRISIS SIMULATOR
+     ========================================================= */
+
+  var DOOM_ANCHORS = [
+    { t:0.0, d:3 },
+    { t:1.0, d:12 },
+    { t:1.2, d:18 },
+    { t:1.5, d:30 },
+    { t:2.0, d:48 },
+    { t:2.7, d:62 },
+    { t:3.0, d:68 },
+    { t:4.0, d:85 },
+    { t:5.0, d:95 },
+    { t:6.0, d:97 }
+  ];
+  function doomIndex(t){
+    t = clamp(t, 0, 6);
+    for (var i=0; i<DOOM_ANCHORS.length-1; i++){
+      var a = DOOM_ANCHORS[i], b = DOOM_ANCHORS[i+1];
+      if (t >= a.t && t <= b.t){
+        var f = (t-a.t)/(b.t-a.t);
+        return a.d + f*(b.d-a.d);
+      }
+    }
+    return DOOM_ANCHORS[DOOM_ANCHORS.length-1].d;
+  }
+  function survivalRate(t){ return Math.round(100 - doomIndex(t)); }
+
+  var DOOM_COLOR_STOPS = [
+    { d:0,  c:[12,163,12] },
+    { d:25, c:[250,178,25] },
+    { d:50, c:[236,131,90] },
+    { d:75, c:[208,59,59] },
+    { d:97, c:[122,15,15] }
+  ];
+  function doomColor(d){
+    for (var i=0; i<DOOM_COLOR_STOPS.length-1; i++){
+      var a = DOOM_COLOR_STOPS[i], b = DOOM_COLOR_STOPS[i+1];
+      if (d >= a.d && d <= b.d){
+        var f = (d-a.d)/(b.d-a.d);
+        var c = [0,1,2].map(function(k){ return Math.round(a.c[k] + f*(b.c[k]-a.c[k])); });
+        return 'rgb('+c[0]+','+c[1]+','+c[2]+')';
+      }
+    }
+    var last = DOOM_COLOR_STOPS[DOOM_COLOR_STOPS.length-1].c;
+    return 'rgb('+last[0]+','+last[1]+','+last[2]+')';
+  }
+
+  var TIPPING_POINTS = [
+    { t:1.2, label:'산호초 열적 티핑포인트 초과', detail:'전 세계 얕은 바다 산호초가 집단 백화·붕괴 위험권에 들어섰어. (Global Tipping Points Report)' },
+    { t:1.5, label:'파리협정 목표선 및 5대 티핑포인트 위험권', detail:'그린란드·서남극 빙상 붕괴 등 최소 5개의 대형 티핑포인트가 위험권에 진입한다는 연구 결과가 있어.' },
+    { t:2.0, label:'아마존 열대우림 고사 위험권', detail:'벌채와 기후변화가 겹치며 아마존 열대우림이 초원으로 바뀔 위험이 커져.' },
+    { t:4.0, label:'인류 기후 적정 거주대 대규모 붕괴', detail:'수십억 명이 인류가 6천 년간 적응해 온 기후대 밖으로 밀려날 수 있어. (Xu et al., 2020, PNAS)' },
+    { t:5.0, label:'동남극 빙상까지 위험권 진입 가능성', detail:'가장 안정적이라 여겨졌던 동남극 빙상마저 티핑포인트 위험권에 들어설 수 있어.' }
+  ];
+  function nextTippingPoint(t){
+    var crossed = null, next = null;
+    for (var i=0; i<TIPPING_POINTS.length; i++){
+      if (t >= TIPPING_POINTS[i].t) crossed = TIPPING_POINTS[i];
+      else { next = TIPPING_POINTS[i]; break; }
+    }
+    return { crossed: crossed, next: next };
+  }
+
+  var globalTempSlider = document.getElementById('globalTemp');
+  function getGlobalTemp(){ return Number(globalTempSlider.value); }
+
+  function updateEarthFace(d){
+    var mouth = document.getElementById('earthMouth');
+    var eyes = document.getElementById('earthEyes');
+    var cheeks = document.getElementById('earthCheeks');
+    var fever = document.getElementById('earthFever');
+    var caption = document.getElementById('earthCaption');
+    fever.setAttribute('opacity', Math.min(0.6, d/100*0.65).toFixed(2));
+    if (d < 20){
+      mouth.setAttribute('d','M83,112 Q100,132 117,112');
+      eyes.innerHTML = '<circle cx="78" cy="95" r="7" fill="#20232a"></circle><circle cx="122" cy="95" r="7" fill="#20232a"></circle>';
+      cheeks.style.opacity = 0.6;
+      caption.textContent = '😊 지구가 편안해';
+    } else if (d < 40){
+      mouth.setAttribute('d','M85,120 L115,120');
+      eyes.innerHTML = '<circle cx="78" cy="95" r="7" fill="#20232a"></circle><circle cx="122" cy="95" r="7" fill="#20232a"></circle>';
+      cheeks.style.opacity = 0.32;
+      caption.textContent = '😐 지구가 조금 더워해';
+    } else if (d < 65){
+      mouth.setAttribute('d','M84,124 Q100,112 116,124');
+      eyes.innerHTML = '<circle cx="78" cy="97" r="7" fill="#20232a"></circle><circle cx="122" cy="97" r="7" fill="#20232a"></circle><path d="M70,86 q8,-6 16,0" stroke="#20232a" stroke-width="3" fill="none"></path><path d="M114,86 q8,-6 16,0" stroke="#20232a" stroke-width="3" fill="none"></path>';
+      cheeks.style.opacity = 0.12;
+      caption.textContent = '😰 지구가 힘들어해';
+    } else if (d < 85){
+      mouth.setAttribute('d','M84,126 Q100,108 116,126');
+      eyes.innerHTML = '<path d="M72,90 L84,100 M84,90 L72,100" stroke="#20232a" stroke-width="4" stroke-linecap="round"></path><path d="M116,90 L128,100 M128,90 L116,100" stroke="#20232a" stroke-width="4" stroke-linecap="round"></path>';
+      cheeks.style.opacity = 0;
+      caption.textContent = '😱 지구가 위험해!';
+    } else {
+      mouth.setAttribute('d','M92,122 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0');
+      eyes.innerHTML = '<path d="M72,90 L84,100 M84,90 L72,100" stroke="#20232a" stroke-width="4" stroke-linecap="round"></path><path d="M116,90 L128,100 M128,90 L116,100" stroke="#20232a" stroke-width="4" stroke-linecap="round"></path>';
+      cheeks.style.opacity = 0;
+      caption.textContent = '💀 지구가 한계에 다다랐어';
+    }
+  }
+
+  function renderBlobGrid(containerId, total, aliveFraction, type){
+    var el = document.getElementById(containerId);
+    el.innerHTML = '';
+    aliveFraction = clamp(aliveFraction, 0, 1);
+    var aliveCount = Math.round(total*aliveFraction);
+    var lostCount = total - aliveCount;
+    var lostIdx = {};
+    if (lostCount > 0){
+      var step = total/lostCount;
+      for (var k=0; k<lostCount; k++){ lostIdx[Math.floor(k*step)] = true; }
+    }
+    for (var i=0; i<total; i++){
+      var lost = !!lostIdx[i];
+      var cell = document.createElement('div');
+      cell.className = 'blob-cell ' + type + (lost ? ' lost' : '');
+      var head = document.createElement('div'); head.className='head';
+      var body = document.createElement('div'); body.className='body';
+      if (type === 'tree'){
+        head.style.background = lost ? '#9a8a6a' : '#3fa65c';
+        body.style.background = lost ? '#7a6a52' : '#7a5230';
+      } else {
+        head.style.background = lost ? '#9a9a92' : '#2f5d50';
+        body.style.background = lost ? '#b7b7ae' : '#1baf7a';
+      }
+      cell.appendChild(head); cell.appendChild(body);
+      el.appendChild(cell);
+    }
+  }
+
+  function renderTippingList(t){
+    var el = document.getElementById('tippingList');
+    el.innerHTML = '';
+    TIPPING_POINTS.forEach(function(tp){
+      var crossed = t >= tp.t;
+      var li = document.createElement('li');
+      li.className = crossed ? 'crossed' : '';
+      li.innerHTML = '<span class="mark">'+(crossed?'✅':'⬜')+'</span><span><div class="tp-title">+'+tp.t+'°C — '+tp.label+'</div><div class="tp-detail">'+tp.detail+'</div></span>';
+      el.appendChild(li);
+    });
+  }
+
+  function buildFeedbackText(t, d){
+    var tp = nextTippingPoint(t);
+    var exposedEok = Math.max(0, Math.round(t*10));
+    var level;
+    if (d < 20) level = '아직은 비교적 안정적인 편이야.';
+    else if (d < 45) level = '서서히 위험 신호가 켜지고 있어.';
+    else if (d < 70) level = '다수의 티핑포인트가 위험권에 들어섰어.';
+    else if (d < 90) level = '매우 심각한 위기 상황이야.';
+    else level = '되돌리기 매우 어려운, 존재적 위기 수준이야.';
+
+    var msg = '현재 온도 상승 <strong>+'+t.toFixed(1)+'°C</strong>, 지구 위기 지수 <strong>'+Math.round(d)+'/100</strong>. '+level+' ';
+    if (tp.crossed) msg += '가장 최근에 &ldquo;'+tp.crossed.label+'&rdquo; 단계를 넘었어. ';
+    if (tp.next) msg += '다음 위험 단계는 &ldquo;'+tp.next.label+'&rdquo;(+'+tp.next.t+'°C)이야. ';
+    msg += '한 연구의 어림 규칙을 적용하면, 온도가 1°C 오를 때마다 약 10억 명이 인류가 오래 적응해 온 &ldquo;기후 적정 거주대&rdquo; 밖으로 밀려날 수 있어(Xu et al., 2020, PNAS) — 현재 상승분 기준 약 '+exposedEok+'억 명 규모야.';
+    return msg;
+  }
+
+  function renderGlobal(){
+    var t = getGlobalTemp();
+    var d = doomIndex(t);
+    var sr = survivalRate(t);
+    var color = doomColor(d);
+
+    document.getElementById('globalTempValue').textContent = '+'+t.toFixed(1)+'°C';
+    document.getElementById('doomValue').textContent = Math.round(d);
+    document.getElementById('survivalValue').textContent = sr+'%';
+    var bar = document.getElementById('doomBar');
+    bar.style.width = d+'%';
+
+    root.style.setProperty('--doom-color', color);
+    root.style.setProperty('--doom-opacity', Math.min(0.22, d/100*0.28).toFixed(3));
+
+    updateEarthFace(d);
+
+    var forestAlive = clamp(1 - d/100*0.9, 0, 1);
+    renderBlobGrid('forestGrid', 48, forestAlive, 'tree');
+    document.getElementById('forestCaption').textContent = '숲 커버리지 약 '+Math.round(forestAlive*100)+'%';
+
+    renderBlobGrid('humanGrid', 48, sr/100, 'person');
+    document.getElementById('humanCaption').textContent = '생존율 약 '+sr+'%';
+
+    document.getElementById('tempFeedbackText').innerHTML = buildFeedbackText(t, d);
+    renderTippingList(t);
+  }
+
+  globalTempSlider.addEventListener('input', renderGlobal);
+  document.querySelectorAll('[data-set-temp]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      globalTempSlider.value = btn.getAttribute('data-set-temp');
+      renderGlobal();
+      document.getElementById('simulator-global').scrollIntoView({ behavior:'smooth', block:'start' });
+    });
+  });
+
+  /* ---------- Earth chat ---------- */
+  var chatLog = document.getElementById('chatLog');
+  function earthAvatarHtml(){
+    return '<div class="avatar" style="background:'+doomColor(doomIndex(getGlobalTemp()))+';">🌍</div>';
+  }
+  function appendMsg(from, html){
+    var div = document.createElement('div');
+    div.className = 'msg ' + from;
+    if (from === 'earth') div.innerHTML = earthAvatarHtml() + '<div class="bubble-text">'+html+'</div>';
+    else div.textContent = html;
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function doAction(){
+    var t = getGlobalTemp();
+    var newT = Math.max(0, +(t-0.3).toFixed(1));
+    globalTempSlider.value = newT;
+    renderGlobal();
+    return newT;
+  }
+
+  document.getElementById('chatQuick').addEventListener('click', function(e){
+    var btn = e.target.closest('button[data-quick]');
+    if (!btn) return;
+    var kind = btn.getAttribute('data-quick');
+    var t = getGlobalTemp();
+    var d = doomIndex(t);
+    if (kind === 'status'){
+      appendMsg('user', '🌡️ 지금 상태 어때?');
+      appendMsg('earth', '현재 온도는 <b>+'+t.toFixed(1)+'°C</b>, 위기 지수는 <b>'+Math.round(d)+'/100</b>이야. 인류 생존율은 약 <b>'+survivalRate(t)+'%</b> 정도로 보고 있어.');
+    } else if (kind === 'why'){
+      appendMsg('user', '⚠️ 왜 위험한거야?');
+      var np = nextTippingPoint(t);
+      if (np.crossed) appendMsg('earth', '가장 최근에 &ldquo;'+np.crossed.label+'&rdquo; 단계를 넘었어. '+np.crossed.detail);
+      else appendMsg('earth', '아직 큰 티핑포인트는 넘지 않았어. 하지만 &ldquo;'+np.next.label+'&rdquo; 단계(+'+np.next.t+'°C)가 다가오고 있어.');
+    } else if (kind === 'tips'){
+      appendMsg('user', '💡 온도 낮추는 법 알려줘');
+      appendMsg('earth', '재생에너지로 전환하고, 숲을 지키고 복원하고, 에너지를 아끼고, 육식을 조금 줄이는 것만으로도 큰 도움이 돼(IPCC AR6 WG3 감축 경로 참고)! 같이 실천해볼래?');
+      pendingQuestion = 'act_offer';
+    } else if (kind === 'act'){
+      appendMsg('user', '🌱 실천하고 온도 낮추기');
+      var newT = doAction();
+      appendMsg('earth', '고마워!! 온도가 +'+newT.toFixed(1)+'°C로 조금 내려갔어. 네 덕분에 숨쉬기가 한결 편해졌어 🌿💚');
+      pendingQuestion = null;
+    }
+  });
+
+  /* free-form conversation engine */
+  var pendingQuestion = null;
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+  var YES_RE = /응|그래|좋아|좋지|콜이야|해볼래|하자|당연하지|당연|네|넹|웅|ㅇㅇ|okay|^ok$|yes/i;
+  var NO_RE = /아니|싫어|안\s?할래|못해|나중에|글쎄|noo?\b/i;
+
+  var EARTH_FACTS = TIPPING_POINTS.map(function(tp){
+    return '+'+tp.t+'°C — '+tp.label+': '+tp.detail;
+  }).concat([
+    '재생에너지로 전환하고, 숲을 지키고 복원하고, 에너지를 아끼는 작은 실천들이 모이면 나도 다시 시원해질 수 있어!',
+    '2025년 기준 지금 정책만 유지해도 나는 +2.6~2.8°C까지 오를 걸로 전망된대(Climate Action Tracker). 그래서 너희의 선택이 정말 중요해.',
+    '내가 가장 건강했던 건 산업화 이전, 지금보다 훨씬 시원했을 때였어.'
+  ]);
+  var FALLBACK_INTROS = ['음, ', '흠... ', '그렇구나! ', '오, ', '아 그래? '];
+  function isQuestionText(text){
+    return /\?|왜|어떻게|얼마나|언제|뭐야|뭐예요|무슨|알려줘|궁금/.test(text);
+  }
+  function fallbackReply(text){
+    var fact = pick(EARTH_FACTS);
+    if (isQuestionText(text)){
+      return '좋은 질문이야! 나도 정확히 다 알진 못하지만... '+fact+' 더 궁금한 게 있으면 계속 물어봐줘 🌍';
+    }
+    return pick(FALLBACK_INTROS)+'&lsquo;'+text.slice(0,40)+'&rsquo;라고 했구나. 완벽히 이해했는진 모르겠지만 계속 얘기해줘! 참고로 이런 것도 있어 — '+fact;
+  }
+
+  var KEYWORD_RULES = [
+    { re:/낮춰|낮추자|낮추|줄여줘|내려줘|줄일게|낮춰볼래|낮춰줄래/i, action:true },
+    { re:/낮추는\s?법|낮추는\s?방법|줄이는\s?법|실천\s?방법|팁\s?좀|어떻게\s?낮춰/i,
+      reply:function(){ return '재생에너지로 전환하고, 숲을 지키고 복원하고, 에너지를 아끼고, 육식을 조금 줄이는 것만으로도 큰 도움이 돼(IPCC AR6 WG3 감축 경로 참고)! 같이 실천해볼래?'; },
+      setsPending:'act_offer' },
+    { re:/상태\s?어때|컨디션|괜찮아\?|지금\s?어때/i,
+      reply:function(t,d){ return '현재 온도는 <b>+'+t.toFixed(1)+'°C</b>, 위기 지수는 <b>'+Math.round(d)+'/100</b>이야. 인류 생존율은 약 <b>'+survivalRate(t)+'%</b> 정도로 보고 있어.'; } },
+    { re:/왜\s?위험|위험한\s?이유|무슨\s?일이야|무슨일이야/i,
+      reply:function(t){ var np = nextTippingPoint(t); return np.crossed ? ('가장 최근에 &ldquo;'+np.crossed.label+'&rdquo; 단계를 넘었어. '+np.crossed.detail) : ('아직 큰 티핑포인트는 넘지 않았어. 하지만 &ldquo;'+np.next.label+'&rdquo; 단계(+'+np.next.t+'°C)가 다가오고 있어.'); } },
+    { re:/덥|더워|뜨거워|hot/i, reply:function(t,d){ return '나 지금 정말 뜨거워... 몸이 아파 🥵 위기 지수가 '+Math.round(d)+'이야.'; } },
+    { re:/추워|시원|cold/i, reply:function(){ return '지금보다 온도가 낮았으면 나도 훨씬 편했을 텐데...'; } },
+    { re:/희망|좋아질|나아질|괜찮아질까/i, reply:function(){ return '응, 아직 희망은 있어! +1.5°C 경로로만 갈 수 있다면 나도 다시 안정을 찾을 수 있어 🌱'; } },
+    { re:/멸종|죽어|위험해|위기야|망해/i,
+      reply:function(t,d){ return '위기 지수가 '+Math.round(d)+'이야. 이대로 가면 정말 위험해질 수 있어. 같이 온도를 낮춰줄래?'; },
+      setsPending:'act_offer' },
+    { re:/미안|죄송/i, reply:function(){ return '괜찮아, 사과 안 해도 돼. 지금부터 함께 노력하면 돼 💚'; } },
+    { re:/사랑|고마워|힘내/i, reply:function(){ return '그 마음 잘 받았어... 너희가 있어서 다행이야 🥹💚'; } },
+    { re:/잘\s?가|안녕히|바이|bye/i, reply:function(){ return '또 놀러와! 그 사이에도 나는 계속 여기서 기다리고 있을게 🌍💤'; } },
+    { re:/누구야|정체가|이름이\s?뭐|넌\s?뭐야/i, reply:function(){ return '나는 지구야! 너희가 태어나기 훨씬 전부터 여기 있었어 🌍 요즘은 몸이 좀 뜨거워서 힘들어.'; } },
+    { re:/안녕|반가워|^hi$|hello/i,
+      reply:function(){ return '안녕! 나는 지구야 🌍 요즘 몸 상태가 좀 안 좋아... 온도 얘기 좀 나눠볼래?'; },
+      setsPending:'talk_offer' },
+    { re:/눈|폭염|한파|태풍|가뭄/i, reply:function(){ return pick(EARTH_FACTS); } },
+    { re:/바다|해수면|빙하|북극곰|남극|빙상/i, reply:function(){ return '바다는 계속 열을 흡수하면서 뜨거워지고 있고, 빙하가 녹으면 해수면이 올라가. +2~3°C 사이에서는 서남극·그린란드 빙상이 거의 완전히, 되돌릴 수 없게 녹을 수도 있대(IPCC AR6).'; } },
+    { re:/숲|나무|산불|벌목|아마존/i, reply:function(){ return '아마존은 내 허파 같은 곳이야. 벌채와 기후변화가 겹치면 +2°C 근처에서 숲이 초원으로 변해버릴 위험이 커져.'; } },
+    { re:/동물|생물|멸종위기종|다양성/i, reply:function(){ return '기온이 오르면 생물군계 경계 자체가 옮겨가서, 그 안에 살던 동식물들이 갈 곳을 잃어. 숲이 사막으로 바뀌면 그 안의 생명들도 함께 사라지는 거야.'; } }
+  ];
+
+  function matchKeyword(text){
+    var t = getGlobalTemp(), d = doomIndex(t);
+
+    if (pendingQuestion){
+      var pq = pendingQuestion;
+      pendingQuestion = null;
+      if (YES_RE.test(text)){
+        if (pq === 'act_offer'){
+          var newT = doAction();
+          return '고마워! 네 마음을 실천으로 옮겨서 온도를 +'+newT.toFixed(1)+'°C로 낮췄어 🌿 이런 작은 실천들이 쌓이면 정말 큰 힘이 돼.';
+        }
+        if (pq === 'talk_offer'){
+          return '좋아! 편하게 물어봐줘 — 지금 상태, 위험한 이유, 낮추는 법... 뭐든 괜찮아 🌍';
+        }
+      }
+      if (NO_RE.test(text)){
+        if (pq === 'act_offer') return '괜찮아, 마음의 준비가 되면 아래 &ldquo;실천하고 온도 낮추기&rdquo; 버튼을 눌러줘. 기다릴게 🌱';
+        if (pq === 'talk_offer') return '알겠어! 그냥 옆에 있어주는 것만으로도 좋아 🌍';
+      }
+      // 응/아니로 명확히 답하지 않았다면 아래 일반 매칭으로 계속 진행
+    }
+
+    for (var i=0; i<KEYWORD_RULES.length; i++){
+      var rule = KEYWORD_RULES[i];
+      if (rule.re.test(text)){
+        if (rule.action){
+          var newT2 = doAction();
+          return '고마워! 네 마음을 실천으로 옮겨서 온도를 +'+newT2.toFixed(1)+'°C로 낮췄어 🌿';
+        }
+        var out = rule.reply(t, d);
+        if (rule.setsPending) pendingQuestion = rule.setsPending;
+        return out;
+      }
+    }
+    return fallbackReply(text);
+  }
+  document.getElementById('chatForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var input = document.getElementById('chatInput');
+    var text = input.value.trim();
+    if (!text) return;
+    appendMsg('user', text);
+    input.value = '';
+    appendMsg('earth', matchKeyword(text));
+  });
+
+  renderGlobal();
+  appendMsg('earth', '안녕! 난 지구야 🌍 위에 있는 온도 슬라이더를 움직여서 내가 어떻게 변하는지 살펴봐줘. 궁금한 게 있으면 언제든 물어봐!');
+
+  /* =========================================================
+     PRECISION MODE — biome / vegetation simulator (as before)
+     ========================================================= */
+
+  var BIOMES = {
+    tundra:              { name: '툰드라',              icon: '🌾', color: '#8aa9a5', desc: '극도로 짧은 생육기간과 영구동토로 인해 목본 식물이 거의 자라지 못하고 이끼·지의류가 우점해.', species: ['이끼류', '지의류', '북극버들', '시로미'] },
+    coldDesert:           { name: '한랭 건조지(스텝)',    icon: '🌬️', color: '#b8b0a0', desc: '기온은 낮지만 강수량이 매우 적어 초본과 내한성 관목만 드문드문 자라.', species: ['김의털', '쑥류', '내한성 초본'] },
+    taiga:                { name: '냉대 침엽수림(타이가)', icon: '🌲', color: '#2f5d50', desc: '길고 추운 겨울과 짧은 여름에 적응한 침엽수가 넓게 우점하는 북방림이야.', species: ['가문비나무', '분비나무', '잎갈나무(낙엽송)', '전나무'] },
+    temperateDesert:      { name: '온대 사막',            icon: '🏜️', color: '#cbb676', desc: '증발산량에 비해 강수량이 크게 부족해 다육식물과 극내건성 초본만 생존해.', species: ['명아주류', '갯능쟁이', '내건성 관목'] },
+    temperateGrassland:   { name: '온대 초원(스텝)',       icon: '🌿', color: '#c9a227', desc: '건기와 화재에 적응한 벼과 초본이 넓게 분포하며 목본은 드물어.', species: ['억새', '큰기름새', '띠'] },
+    temperateDeciduous:   { name: '온대 낙엽활엽수림',     icon: '🍂', color: '#4f7942', desc: '사계절이 뚜렷하고 강수량이 충분해 겨울에 낙엽지는 활엽수가 우점해. 한국 중부 산지의 대표 식생대야.', species: ['신갈나무', '떡갈나무', '단풍나무', '서어나무'] },
+    warmTemperateEvergreen:{ name: '난온대 상록활엽수림',  icon: '🌳', color: '#3d7a4f', desc: '겨울이 온화한 남부 해안·도서 지역에서 잎이 지지 않는 상록활엽수가 우점해.', species: ['동백나무', '후박나무', '붉가시나무'] },
+    temperateRainforest:  { name: '온대 우림',            icon: '🌲', color: '#1f6f4a', desc: '연중 강수량이 매우 많아 대형 침엽수·활엽수가 울창하게 자라.', species: ['이끼 덮인 거대 침엽수', '착생 양치식물'] },
+    subtropicalDesert:    { name: '아열대 사막',          icon: '🌵', color: '#d98c3d', desc: '높은 기온과 극심한 건조로 다육식물 등 특수 적응 식물만 생존해.', species: ['선인장류', '용설란', '유카'] },
+    savanna:               { name: '사바나(열대 초원)',    icon: '🌴', color: '#cf9a3e', desc: '뚜렷한 건우기가 반복되며 벼과 초본 사이에 내화성 교목이 드문드문 분포해.', species: ['아카시아류', '바오밥', '벼과 초본'] },
+    tropicalSeasonal:      { name: '열대 계절림',          icon: '🌳', color: '#2e8b57', desc: '건기에 일부 낙엽이 지는 열대림으로 종다양성이 높아.', species: ['티크', '사라수', '대나무류'] },
+    tropicalRainforest:   { name: '열대 우림',            icon: '🌴', color: '#0f5132', desc: '연중 고온다습해 지구상에서 종다양성이 가장 높은 생물군계야.', species: ['마호가니', '반얀트리', '착생란', '대형 덩굴식물'] }
+  };
+
+  function classifyBiome(temp, precip){
+    if (temp < -5) return 'tundra';
+    if (temp < 5)  return precip < 300 ? 'coldDesert' : 'taiga';
+    if (temp < 12) {
+      if (precip < 250) return 'temperateDesert';
+      if (precip < 600) return 'temperateGrassland';
+      if (precip < 1500) return 'temperateDeciduous';
+      return 'temperateRainforest';
+    }
+    if (temp < 20) {
+      if (precip < 250) return 'temperateDesert';
+      if (precip < 600) return 'temperateGrassland';
+      if (precip < 1400) return 'temperateDeciduous';
+      if (precip < 2200) return 'warmTemperateEvergreen';
+      return 'temperateRainforest';
+    }
+    if (precip < 250) return 'subtropicalDesert';
+    if (precip < 1000) return 'savanna';
+    if (precip < 2000) return 'tropicalSeasonal';
+    return 'tropicalRainforest';
+  }
+
+  var LAPSE_RATE = 6.5;
+
+  var TERRAIN = {
+    plain:    { label:'평지',  elevMin:0,   elevMax:600,  elevDefault:100, elevDisabled:false,
+                apply:function(t,p,e){ return { temp: t - LAPSE_RATE*(e/1000)*0.5, precip: p }; } },
+    coastal:  { label:'해안',  elevMin:0,   elevMax:100,  elevDefault:10,  elevDisabled:true,
+                apply:function(t,p,e){ return { temp: t, precip: p*1.15 }; } },
+    mountain: { label:'산지',  elevMin:0,   elevMax:3000, elevDefault:1000,elevDisabled:false,
+                apply:function(t,p,e){
+                  var temp = t - LAPSE_RATE*(e/1000);
+                  var precip;
+                  if (e <= 2000) precip = p * (1 + 0.15*(e/1000));
+                  else precip = p * (1 + 0.30 - 0.12*((e-2000)/1000));
+                  return { temp: temp, precip: precip };
+                } },
+    basin:    { label:'분지',  elevMin:0,   elevMax:300,  elevDefault:60,  elevDisabled:true,
+                apply:function(t,p,e){ return { temp: t + (t-15)*0.3, precip: p*0.85 }; } },
+    plateau:  { label:'고원',  elevMin:800, elevMax:3000, elevDefault:1500,elevDisabled:false,
+                apply:function(t,p,e){ return { temp: t - LAPSE_RATE*(e/1000), precip: p*0.5 }; } }
+  };
+
+  var ELEV_ZONES = [
+    { min: 0,   max: 300,  name: '난온대·상록활엽수대', species:'동백나무·후박나무', color: BIOMES.warmTemperateEvergreen.color },
+    { min: 300, max: 700,  name: '냉온대 남부·저산지형(낙엽활엽수)', species:'신갈나무·떡갈나무', color: BIOMES.temperateDeciduous.color },
+    { min: 700, max: 1200, name: '냉온대 중부·산지형(혼합림)', species:'낙엽활엽수+침엽수', color: '#3d6b3a' },
+    { min: 1200,max: 1800, name: '냉온대 북부·고산지형(침엽수대)', species:'분비나무·구상나무·가문비나무', color: BIOMES.taiga.color },
+    { min: 1800,max: 3200, name: '아고산·고산대(관목·초본)', species:'눈잣나무·시로미', color: BIOMES.tundra.color }
+  ];
+
+  function computeHealth(temp, precip){
+    var tempScore;
+    if (temp >= 15 && temp <= 27) tempScore = 100;
+    else if (temp < 15) tempScore = Math.max(0, 100 - (15-temp)*4);
+    else {
+      var d = temp - 27;
+      var penalty = d*5;
+      if (temp > 35) penalty += (temp-35)*8;
+      tempScore = Math.max(0, 100 - penalty);
+    }
+    var idealPrecip = Math.max(300, 25*Math.max(temp,0) + 350);
+    var ratio = precip / idealPrecip;
+    var waterScore;
+    if (ratio >= 0.8 && ratio <= 1.6) waterScore = 100;
+    else if (ratio < 0.8) waterScore = Math.max(0, 100 - (0.8-ratio)*180);
+    else waterScore = Math.max(0, 100 - (ratio-1.6)*40);
+
+    var overall = Math.round(Math.min(tempScore,waterScore)*0.75 + ((tempScore+waterScore)/2)*0.25);
+    return { tempScore: Math.round(tempScore), waterScore: Math.round(waterScore), overall: overall };
+  }
+
+  function statusOf(score){
+    if (score >= 75) return { label:'양호', color:'var(--good)' };
+    if (score >= 50) return { label:'주의', color:'var(--warning)' };
+    if (score >= 25) return { label:'스트레스', color:'var(--serious)' };
+    return { label:'위험', color:'var(--critical)' };
+  }
+
+  var tempSlider = document.getElementById('tempSlider');
+  var precipSlider = document.getElementById('precipSlider');
+  var elevSlider = document.getElementById('elevSlider');
+  var tempVal = document.getElementById('tempVal');
+  var precipVal = document.getElementById('precipVal');
+  var elevVal = document.getElementById('elevVal');
+  var elevGroup = document.getElementById('elevGroup');
+  var elevHint = document.getElementById('elevHint');
+  var terrainBtns = document.querySelectorAll('.terrain-btn');
+  var currentTerrain = 'plain';
+
+  var canvas = document.getElementById('whittaker');
+  var ctx = canvas.getContext('2d');
+  var TEMP_MIN=-15, TEMP_MAX=35, PRECIP_MIN=0, PRECIP_MAX=4000;
+
+  function buildLegend(){
+    var el = document.getElementById('legend');
+    el.innerHTML = '';
+    Object.keys(BIOMES).forEach(function(key){
+      var b = BIOMES[key];
+      var s = document.createElement('span');
+      s.innerHTML = '<span class="sw" style="background:'+b.color+'"></span>'+b.name;
+      el.appendChild(s);
+    });
+  }
+
+  function drawChart(){
+    var dpr = window.devicePixelRatio || 1;
+    var cssW = canvas.clientWidth || 860;
+    var cssH = 340;
+    canvas.width = cssW*dpr; canvas.height = cssH*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+
+    var padL=48, padR=10, padT=10, padB=34;
+    var plotW = cssW-padL-padR, plotH = cssH-padT-padB;
+
+    function xFor(t){ return padL + (t-TEMP_MIN)/(TEMP_MAX-TEMP_MIN)*plotW; }
+    function yFor(p){ return padT + plotH - (p-PRECIP_MIN)/(PRECIP_MAX-PRECIP_MIN)*plotH; }
+
+    ctx.clearRect(0,0,cssW,cssH);
+
+    var cellsX=70, cellsY=44;
+    var cw = plotW/cellsX, ch = plotH/cellsY;
+    for (var i=0;i<cellsX;i++){
+      for (var j=0;j<cellsY;j++){
+        var t = TEMP_MIN + (i+0.5)/cellsX*(TEMP_MAX-TEMP_MIN);
+        var p = PRECIP_MIN + (j+0.5)/cellsY*(PRECIP_MAX-PRECIP_MIN);
+        var key = classifyBiome(t,p);
+        ctx.fillStyle = BIOMES[key].color;
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(padL+i*cw, padT+plotH-(j+1)*ch, cw+0.6, ch+0.6);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = cssVar('--gridline');
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT+plotH); ctx.lineTo(padL+plotW, padT+plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = cssVar('--text-muted');
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    for (var tt=TEMP_MIN; tt<=TEMP_MAX; tt+=10){
+      var xx = xFor(tt);
+      ctx.fillText(tt+'°C', xx, padT+plotH+16);
+    }
+    ctx.textAlign = 'right';
+    for (var pp=0; pp<=PRECIP_MAX; pp+=1000){
+      var yy = yFor(pp);
+      ctx.fillText(pp+'mm', padL-6, yy+3);
+    }
+
+    ctx.save();
+    ctx.translate(12, padT+plotH/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.textAlign='center';
+    ctx.fillText('연강수량', 0, 0);
+    ctx.restore();
+    ctx.textAlign='center';
+    ctx.fillText('연평균기온', padL+plotW/2, cssH-4);
+
+    var state = getState();
+    var px = xFor(clamp(state.effTemp,TEMP_MIN,TEMP_MAX));
+    var py = yFor(clamp(state.effPrecip,PRECIP_MIN,PRECIP_MAX));
+    ctx.beginPath();
+    ctx.arc(px,py,8,0,Math.PI*2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = cssVar('--accent-strong');
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(px,py,3,0,Math.PI*2);
+    ctx.fillStyle = cssVar('--accent-strong');
+    ctx.fill();
+  }
+
+  function drawElevDiagram(){
+    var svg = document.getElementById('elevDiagram');
+    var legendEl = document.getElementById('elevLegend');
+    var state = getState();
+    if (currentTerrain !== 'mountain' && currentTerrain !== 'plateau'){
+      document.getElementById('elevCard').style.display = 'none';
+      return;
+    }
+    document.getElementById('elevCard').style.display = 'block';
+    var W=900, baseY=195, topY=15;
+    var maxElev = 3200;
+    var parts = [];
+    var activeZone = null;
+    ELEV_ZONES.forEach(function(z){
+      var y1 = baseY - (z.min/maxElev)*(baseY-topY);
+      var y2 = baseY - (Math.min(z.max,maxElev)/maxElev)*(baseY-topY);
+      parts.push('<rect x="60" y="'+y2+'" width="'+(W-70)+'" height="'+(y1-y2)+'" fill="'+z.color+'" opacity="0.6"></rect>');
+      parts.push('<line x1="55" y1="'+y2+'" x2="65" y2="'+y2+'" stroke="var(--text-muted)" stroke-width="1"></line>');
+      parts.push('<text x="48" y="'+(y2+4)+'" font-size="11" text-anchor="end" fill="var(--text-muted)" font-family="system-ui,sans-serif">'+z.min+'m</text>');
+      if (state.elevation>=z.min && state.elevation<z.max) activeZone = z;
+    });
+    if (!activeZone) activeZone = ELEV_ZONES[ELEV_ZONES.length-1];
+    var markerY = baseY - (Math.min(state.elevation,maxElev)/maxElev)*(baseY-topY);
+    parts.push('<line x1="60" y1="'+markerY+'" x2="'+W+'" y2="'+markerY+'" stroke="var(--critical)" stroke-width="2" stroke-dasharray="6,4"></line>');
+    parts.push('<text x="'+(W-6)+'" y="'+(markerY-7)+'" font-size="12" font-weight="700" text-anchor="end" fill="var(--critical)" font-family="system-ui,sans-serif">현재 고도 '+state.elevation+'m — '+activeZone.name+'</text>');
+    svg.innerHTML = parts.join('');
+
+    legendEl.innerHTML = '';
+    ELEV_ZONES.forEach(function(z){
+      var rangeLabel = z.max>=3200 ? (z.min+'m 이상') : (z.min+'~'+z.max+'m');
+      var chip = document.createElement('span');
+      chip.className = 'chip';
+      if (z===activeZone) { chip.style.background = 'var(--accent)'; chip.style.color = '#fff'; }
+      chip.innerHTML = '<span class="sw" style="background:'+z.color+'"></span>'+z.name+' ('+rangeLabel+') — '+z.species;
+      legendEl.appendChild(chip);
+    });
+  }
+
+  function buildAiText(state){
+    var b = BIOMES[state.biomeKey];
+    var terrainLabel = TERRAIN[currentTerrain].label;
+    var h = statusOf(state.health.overall);
+    var reason;
+    if (state.health.tempScore < state.health.waterScore) {
+      reason = state.effTemp > 27 ? '고온으로 인한 광합성 효율 저하와 열 스트레스가' : '저온으로 인한 생육 저해(냉해·동해 위험)가';
+    } else if (state.health.waterScore < state.health.tempScore) {
+      reason = state.effPrecip < 25*Math.max(state.effTemp,0)+350 ? '강수량 부족에 따른 수분 스트레스(가뭄)가' : '과도한 강수로 인한 배수 불량·뿌리 산소 부족이';
+    } else {
+      reason = '기온과 수분 조건이 균형을 이루고 있어 특별한 제한 요인 없이';
+    }
+    var elevNote = '';
+    if (currentTerrain === 'mountain' || currentTerrain === 'plateau') {
+      var zone = ELEV_ZONES.find(function(z){ return state.elevation>=z.min && state.elevation<z.max; }) || ELEV_ZONES[ELEV_ZONES.length-1];
+      elevNote = ' 해발 '+state.elevation+'m는 한국 산지 기준 &ldquo;'+zone.name+'&rdquo;에 해당하고, 대표 수종은 '+zone.species+'야.';
+    }
+    return '현재 설정( '+terrainLabel+' · 입력기온 '+state.baseTemp+'°C · 입력강수량 '+state.basePrecip+'mm'+((currentTerrain!=='plain')? ' · 고도 '+state.elevation+'m':'')+' )을 지형 보정하면 유효 기온 '+state.effTemp.toFixed(1)+'°C, 유효 강수량 '+Math.round(state.effPrecip)+'mm 환경이 돼. 이 조건에서는 <strong>'+b.name+'</strong> 생물군계가 형성되고, '+b.species.slice(0,2).join('·')+' 등이 우세종으로 자랄 가능성이 높아. 식물 건강 지수는 '+state.health.overall+'점('+h.label+')으로, '+reason+' 주된 제한 요인으로 작용해.'+elevNote;
+  }
+
+  function getState(){
+    var baseTemp = Number(tempSlider.value);
+    var basePrecip = Number(precipSlider.value);
+    var elevation = Number(elevSlider.value);
+    var terrain = TERRAIN[currentTerrain];
+    var eff = terrain.apply(baseTemp, basePrecip, elevation);
+    var effTemp = eff.temp;
+    var effPrecip = Math.max(0, eff.precip);
+    var biomeKey = classifyBiome(effTemp, effPrecip);
+    var health = computeHealth(effTemp, effPrecip);
+    return { baseTemp:baseTemp, basePrecip:basePrecip, elevation:elevation, effTemp:effTemp, effPrecip:effPrecip, biomeKey:biomeKey, health:health };
+  }
+
+  function render(){
+    var state = getState();
+
+    tempVal.textContent = state.baseTemp+'°C';
+    precipVal.textContent = state.basePrecip+'mm';
+    elevVal.textContent = state.elevation+'m';
+
+    var b = BIOMES[state.biomeKey];
+    document.getElementById('biomeIcon').textContent = b.icon;
+    document.getElementById('biomeName').textContent = b.name;
+    document.getElementById('biomeDesc').textContent = b.desc;
+    document.getElementById('effectiveVals').textContent = '유효 기온 '+state.effTemp.toFixed(1)+'°C · 유효 강수량 '+Math.round(state.effPrecip)+'mm (지형 보정 반영)';
+
+    var chipsEl = document.getElementById('speciesChips');
+    chipsEl.innerHTML = '';
+    b.species.forEach(function(sp){
+      var c = document.createElement('span');
+      c.className='chip'; c.textContent = sp;
+      chipsEl.appendChild(c);
+    });
+
+    var h = state.health;
+    var st = statusOf(h.overall);
+    document.getElementById('healthNum').textContent = h.overall;
+    var tag = document.getElementById('healthTag');
+    tag.textContent = st.label;
+    tag.style.background = st.color;
+
+    document.getElementById('tempScoreVal').textContent = h.tempScore;
+    document.getElementById('waterScoreVal').textContent = h.waterScore;
+    var tBar = document.getElementById('tempScoreBar');
+    tBar.style.width = h.tempScore+'%';
+    tBar.style.background = statusOf(h.tempScore).color;
+    var wBar = document.getElementById('waterScoreBar');
+    wBar.style.width = h.waterScore+'%';
+    wBar.style.background = statusOf(h.waterScore).color;
+
+    document.getElementById('aiText').innerHTML = buildAiText(state);
+
+    drawChart();
+    drawElevDiagram();
+  }
+
+  function selectTerrain(id){
+    currentTerrain = id;
+    terrainBtns.forEach(function(btn){ btn.classList.toggle('active', btn.dataset.terrain===id); });
+    var cfg = TERRAIN[id];
+    elevSlider.min = cfg.elevMin;
+    elevSlider.max = cfg.elevMax;
+    elevSlider.value = cfg.elevDefault;
+    elevGroup.classList.toggle('disabled', cfg.elevDisabled);
+    elevHint.textContent = cfg.elevDisabled
+      ? (id==='coastal' ? '해안 지형은 고도가 낮게 고정되며, 습도 완충 효과로 강수량이 보정돼.' : '분지 지형은 산으로 둘러싸여 기온 편차가 커지고 강수량이 줄어들어.')
+      : '지형에 따라 기온감률·지형성 강수가 자동 반영돼.';
+    render();
+  }
+
+  terrainBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){ selectTerrain(btn.dataset.terrain); });
+  });
+
+  [tempSlider, precipSlider, elevSlider].forEach(function(s){
+    s.addEventListener('input', render);
+  });
+
+  window.addEventListener('resize', function(){ drawChart(); });
+
+  buildLegend();
+  selectTerrain('plain');
+  render();
+
+  var precisionDetails = document.getElementById('precisionMode');
+  if (precisionDetails){
+    precisionDetails.addEventListener('toggle', function(){
+      if (precisionDetails.open){ drawChart(); drawElevDiagram(); }
+    });
+  }
+})();
+</script>
+
+</body>
 </html>
